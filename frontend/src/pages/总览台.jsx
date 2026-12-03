@@ -4,11 +4,13 @@ import { get, post } from "../api.js";
 export default function 总览台() {
   const [概, set概] = useState(null);
   const [空桩, set空桩] = useState([]);
+  const [扇, set扇] = useState([]);
   const [错, set错] = useState("");
   const 刷 = async () => {
     set错("");
     set概(await get("/总览"));
     set空桩(await get("/空桩"));
+    set扇(await get("/扇出核"));
   };
   useEffect(() => {
     刷().catch((e) => set错(String(e)));
@@ -25,22 +27,61 @@ export default function 总览台() {
   return (
     <div className="卡">
       <h2>总览台</h2>
-      <p>清台后打快照，再克隆；强删被引用快照应落删账。</p>
+      <p>清台后打快照，再克隆；强删被引用快照应落删账。扇出宽度同票核对。</p>
       <div className="钮行">
         <button className="主" onClick={() => 跑(() => post("/演示清台"))}>演示清台</button>
         <button onClick={() => 跑(() => post("/演示快照", { 卷号: "卷甲" }))}>演示快照</button>
+        <button
+          onClick={() =>
+            跑(() =>
+              post("/扇出装夹具", { 夹具名: "fan_branch_ok.json" })
+            )
+          }
+        >
+          装扇出夹具
+        </button>
         <button onClick={() => 刷().catch((e) => set错(String(e)))}>刷新</button>
       </div>
       {错 && <p className="错">{错}</p>}
       {概 && (
         <div className="格">
-          {Object.entries(概).map(([k, v]) => (
-            <div className="项" key={k}>
-              {k}
-              <b>{v}</b>
-            </div>
-          ))}
+          {Object.entries(概)
+            .filter(([, v]) => typeof v !== "object")
+            .map(([k, v]) => (
+              <div className="项" key={k}>
+                {k}
+                <b>{v}</b>
+              </div>
+            ))}
         </div>
+      )}
+      <h2 style={{ marginTop: 18 }}>扇出核证</h2>
+      <p>父快照号 / 支数 / 闸证有无 / 核对点，同源对拍。</p>
+      {扇.length ? (
+        <div className="表壳">
+          <table>
+            <thead>
+              <tr>
+                <th>父快照号</th>
+                <th>支数</th>
+                <th>闸证有无</th>
+                <th>核对点</th>
+              </tr>
+            </thead>
+            <tbody>
+              {扇.map((r) => (
+                <tr key={r.父快照号}>
+                  <td>{r.父快照号}</td>
+                  <td>{r.支数}</td>
+                  <td>{r.闸证有无}</td>
+                  <td>{r.核对点}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="空">暂无扇出</p>
       )}
       <h2 style={{ marginTop: 18 }}>空桩</h2>
       <p>邻题扩展入口，当前均为空态。</p>

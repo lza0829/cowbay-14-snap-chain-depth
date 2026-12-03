@@ -71,10 +71,17 @@ CREATE TABLE IF NOT EXISTS 空桩 (
 );
 """
     )
+    # 扇出闸证册与快照簿父子树列由邻题实装模块接上，主链不重复建表
+    from app.modules.快照链深闸.穿透 import 接初
+
+    接初(c)
 
 
 def 演示清台(c) -> dict:
     初始化(c)
+    from app.modules.快照链深闸.穿透 import 清台 as 扇出清台
+
+    扇出清台(c)
     for t in ("删账", "回滚点", "克隆册", "cow层叠", "快照簿", "卷册"):
         c.execute(f"DELETE FROM {t}")
     ts = 现在()
@@ -91,6 +98,9 @@ def 演示清台(c) -> dict:
 
 
 def 总览(c) -> dict:
+    from app.modules.快照链深闸 import 扇出核
+
+    扇 = 扇出核(c)
     return {
         "卷数": c.execute("SELECT COUNT(*) FROM 卷册").fetchone()[0],
         "快照数": c.execute("SELECT COUNT(*) FROM 快照簿").fetchone()[0],
@@ -99,6 +109,9 @@ def 总览(c) -> dict:
         "克隆数": c.execute("SELECT COUNT(*) FROM 克隆册").fetchone()[0],
         "回滚点": c.execute("SELECT COUNT(*) FROM 回滚点").fetchone()[0],
         "删账行": c.execute("SELECT COUNT(*) FROM 删账").fetchone()[0],
+        "扇出证": c.execute("SELECT COUNT(*) FROM 扇出闸证 WHERE 态='已写'").fetchone()[0],
+        "扇出半写": c.execute("SELECT COUNT(*) FROM 扇出闸证 WHERE 态='半写'").fetchone()[0],
+        "扇出核对": "通过" if all(r["核对点"] == "通过" for r in 扇) else "未齐",
     }
 
 
@@ -212,6 +225,10 @@ def 影卷核(c) -> dict:
         and 引用和 == 克隆
         and (封印点 >= 1 or 克隆 >= 1)
     )
+    from app.modules.快照链深闸.穿透 import 核字段
+
+    扇出 = 核字段(c)["扇出"]
+    扇出齐 = all(r["核对点"] == "通过" for r in 扇出) if 扇出 else True
     return {
         "卷数": 卷数,
         "有效快照": 活快,
@@ -219,5 +236,6 @@ def 影卷核(c) -> dict:
         "引用和": 引用和,
         "克隆数": 克隆,
         "封印回滚点": 封印点,
-        "核对位": "通过" if 核对 else "未齐",
+        "扇出": 扇出,
+        "核对位": "通过" if 核对 and 扇出齐 else "未齐",
     }
